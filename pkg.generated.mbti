@@ -2,6 +2,7 @@
 package "laplaceliu/tycho_shader"
 
 import {
+  "laplaceliu/tycho_shader/reflect",
   "moonbitlang/core/debug",
 }
 
@@ -38,7 +39,7 @@ pub fn load_spirv_checked(String) -> FixedArray[UInt32] raise ShaderError
 
 pub fn read_file_bytes(String) -> Bytes
 
-pub fn reflect_spirv(FixedArray[UInt32]) -> SpirvReflection
+pub fn reflect_spirv(FixedArray[UInt32]) -> @reflect.SpirvReflection
 
 pub fn save_png(String, Int32, Int32, FixedArray[Byte], bgra? : Bool) -> Bool
 
@@ -52,52 +53,6 @@ pub suberror ShaderError {
 }
 
 // Types and methods
-#derive(Eq, @debug.Debug)
-pub(all) struct ReflectedBinding {
-  set : Int32
-  binding : Int32
-  kind : ReflectedDescriptorKind
-  count : Int32
-  name : String
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) enum ReflectedDescriptorKind {
-  UniformBuffer
-  StorageBuffer
-  CombinedImageSampler
-  StorageImage
-  SampledImage
-  Sampler
-  AccelerationStructure
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) enum ReflectedStage {
-  Vertex
-  Fragment
-  Compute
-  Unknown
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) enum ReflectedVertexFormat {
-  Float1
-  Float2
-  Float3
-  Float4
-  Int1
-  Uint1
-  Unknown
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) struct ReflectedVertexInput {
-  location : Int32
-  format : ReflectedVertexFormat
-  name : String
-}
-
 #derive(Eq, @debug.Debug)
 pub(all) enum ShaderStage {
   Vertex
@@ -126,16 +81,17 @@ pub(all) enum ShaderTarget {
 pub fn ShaderTarget::code(Self) -> UInt32
 pub fn ShaderTarget::from_code(UInt32) -> Self
 
-pub(all) struct SpirvReflection {
-  stage : ReflectedStage
-  entry_point : String
-  vertex_inputs : Array[ReflectedVertexInput]
-  bindings : Array[ReflectedBinding]
-  push_constant_size : Int32
-  color_output_count : Int32
-  local_size : (Int32, Int32, Int32)
-}
-
 // Type aliases
+pub using @reflect {type ReflectedBinding}
+
+pub using @reflect {type ReflectedDescriptorKind}
+
+pub using @reflect {type ReflectedStage}
+
+pub using @reflect {type ReflectedVertexFormat}
+
+pub using @reflect {type ReflectedVertexInput}
+
+pub using @reflect {type SpirvReflection}
 
 // Traits

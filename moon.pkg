@@ -2,6 +2,7 @@ pkgtype(kind: "foreign_library")
 
 import {
   "moonbitlang/core/encoding/utf8" @utf8,
+  "laplaceliu/tycho_shader/reflect" @reflect,
 }
 
 options(
