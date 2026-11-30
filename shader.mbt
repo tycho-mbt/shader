@@ -277,6 +277,22 @@ pub fn compile_shader_file_env_checked(
   spv
 }
 
+///|
+/// Compile a GLSL file to SPIR-V, picking the environment `stage` needs.
+///
+/// Mesh and task stages only link against a Vulkan 1.3 environment, so they go
+/// through the `_env` entry point; every other stage compiles with the default
+/// environment. Callers that just have a path and a stage should use this
+/// instead of choosing between `compile_shader_file` and
+/// `compile_shader_file_env` themselves — that choice is a property of the
+/// stage, not of the call site.
+pub fn compile_glsl(path : String, stage : ShaderStage) -> FixedArray[UInt32] {
+  match stage {
+    Task | Mesh => compile_shader_file_env(path, stage, ShaderTarget::Vulkan13)
+    _ => compile_shader_file(path, stage)
+  }
+}
+
 #borrow(source, entry)
 extern "c" fn compile_slang_ffi(
   source : Bytes,

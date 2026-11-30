@@ -7,6 +7,8 @@ import {
 }
 
 // Values
+pub fn compile_glsl(String, ShaderStage) -> FixedArray[UInt32]
+
 pub fn compile_shader(String, ShaderStage) -> FixedArray[UInt32]
 
 pub fn compile_shader_checked(String, ShaderStage) -> FixedArray[UInt32] raise ShaderError
