@@ -1,5 +1,7 @@
 # laplaceliu/tycho_shader
 
+> Part of the [Tycho](https://github.com/tycho-mbt/tycho) graphics stack — mounted there as the `shader/` submodule.
+
 Optional shader compilation and asset loading helpers for the Tycho graphics stack:
 
 - GLSL → SPIR-V compilation by invoking `glslangValidator` (`compile_shader`,
