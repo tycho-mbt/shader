@@ -43,8 +43,6 @@ pub fn read_file_bytes(String) -> Bytes
 
 pub fn reflect_spirv(FixedArray[UInt32]) -> @reflect.SpirvReflection
 
-pub fn save_png(String, Int32, Int32, FixedArray[Byte], bgra? : Bool) -> Bool
-
 pub fn write_file_bytes(String, Bytes) -> Bool
 
 // Errors

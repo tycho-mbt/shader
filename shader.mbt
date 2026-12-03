@@ -1,6 +1,5 @@
 // Tycho shader & asset helpers: GLSL->SPIR-V (glslangValidator), Slang->SPIR-V
-// (slangc), binary SPIR-V loading, PPM/BMP/HDR image loading, and filtered
-// (deflate) PNG encoding. No C link deps.
+// (slangc), binary SPIR-V loading, and PPM/BMP/HDR image loading. No C link deps.
 // Decoupled from laplaceliu/tycho_vulkan so core Vulkan users need only -lvulkan.
 
 ///|
@@ -151,12 +150,12 @@ pub fn load_spirv_checked(path : String) -> FixedArray[UInt32] raise ShaderError
   words
 }
 
-// Low-level image I/O.
+// Low-level image loading.
 //
-// These functions return raw tuples so that `laplaceliu/tycho_image` can wrap
-// them without a dependency cycle; application code should use that package
-// (`@image.load_rgba`, `@image.save_png`, `@image.load_hdr`) instead, which
-// returns `Image` / `HdrImage` and raises `ImageError` with a reason.
+// These functions return raw tuples; PNG encoding and richer image APIs live in
+// pure MoonBit inside `laplaceliu/tycho_image` (`@image.load_rgba`,
+// `@image.save_png`, `@image.load_hdr`), which returns `Image` / `HdrImage` and
+// raises `ImageError` with a reason.
 
 #borrow(path, out_w, out_h)
 extern "c" fn load_image_ffi(
@@ -356,35 +355,6 @@ extern "c" fn write_file_ffi(
 pub fn write_file_bytes(path : String, data : Bytes) -> Bool {
   let p = @utf8.encode(path)
   write_file_ffi(p, p.length(), data, data.length()) != 0
-}
-
-#borrow(path, rgba)
-extern "c" fn save_png_ffi(
-  path : Bytes,
-  plen : Int32,
-  w : Int32,
-  h : Int32,
-  rgba : FixedArray[Byte],
-  bgra : Int32,
-) -> Int32 = "tycho_shader_save_png"
-
-///|
-pub fn save_png(
-  path : String,
-  width : Int,
-  height : Int,
-  rgba : FixedArray[Byte],
-  bgra? : Bool = false,
-) -> Bool {
-  let p = @utf8.encode(path)
-  save_png_ffi(
-    p,
-    p.length(),
-    width,
-    height,
-    rgba,
-    if bgra { 1 } else { 0 },
-  ) != 0
 }
 
 #borrow(path, out_w, out_h)

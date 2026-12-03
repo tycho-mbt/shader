@@ -1,17 +1,5 @@
 // Whitebox tests for the pure-MoonBit SPIR-V reflector (compiling live GLSL via glslangValidator).
 
-#borrow(suffix)
-extern "c" fn temp_path_ffi(suffix : Bytes, len : Int32) -> Bytes = "tycho_shader_temp_path"
-
-///|
-/// Unique path in the platform temp directory ("TMPDIR", then "TEMP"/"TMP" on
-/// Windows). Tests must not hardcode "/tmp": it does not exist on Windows, so
-/// save_png would fail to open the file there.
-fn temp_path(suffix : String) -> String {
-  let s = @utf8.encode(suffix)
-  @utf8.decode_lossy(temp_path_ffi(s, s.length())[:])
-}
-
 ///|
 test "reflect vertex and mrt fragment shaders" {
   let vert_src =
@@ -209,58 +197,6 @@ test "load_hdr_image decodes Radiance RGBE floats accurately" {
   assert_true(hdr[12] > (0.95 : Float) && hdr[12] < (1.05 : Float))
   assert_true(hdr[13] > (0.95 : Float) && hdr[13] < (1.05 : Float))
   assert_true(hdr[14] > (0.95 : Float) && hdr[14] < (1.05 : Float))
-}
-
-///|
-test "save_png compresses and emits valid PNG header" {
-  let w = 64
-  let h = 64
-  // A per-row gradient: highly filterable, so a real deflate stream has to land
-  // far below the raw pixel size.
-  let rgba : FixedArray[Byte] = FixedArray::make(w * h * 4, (0 : Byte))
-  for y = 0; y < h; y = y + 1 {
-    for x = 0; x < w; x = x + 1 {
-      let i = (y * w + x) * 4
-      rgba[i] = (x * 4).to_byte()
-      rgba[i + 1] = (y * 4).to_byte()
-      rgba[i + 2] = (40 : Byte)
-      rgba[i + 3] = (255 : Byte)
-    }
-  }
-  let path = temp_path(".png")
-  assert_true(save_png(path, w, h, rgba))
-  let bytes = read_file_bytes(path)
-  assert_true(bytes.length() > 33)
-  // PNG signature + IHDR chunk
-  assert_eq(bytes[0].to_int(), 137)
-  assert_eq(bytes[1].to_int(), 80)
-  assert_eq(bytes[2].to_int(), 78)
-  assert_eq(bytes[3].to_int(), 71)
-  assert_eq(bytes[12].to_int(), 73)
-  assert_eq(bytes[13].to_int(), 72)
-  assert_eq(bytes[14].to_int(), 68)
-  assert_eq(bytes[15].to_int(), 82)
-  // The previous writer emitted stored blocks, which made this exactly
-  // w*h*4 + ~400 bytes; require a quarter of the raw size to catch a regression.
-  assert_true(bytes.length() < w * h * 4 / 4)
-}
-
-test "save_png with bgra=true writes valid PNG" {
-  let w = 2
-  let h = 2
-  let px : FixedArray[Byte] = FixedArray::make(w * h * 4, (0 : Byte))
-  for i = 0; i < w * h; i = i + 1 {
-    px[i * 4] = (200 : Byte) // B
-    px[i * 4 + 1] = (100 : Byte) // G
-    px[i * 4 + 2] = (50 : Byte) // R
-    px[i * 4 + 3] = (255 : Byte)
-  }
-  let path = temp_path(".png")
-  assert_true(save_png(path, w, h, px, bgra=true))
-  let bytes = read_file_bytes(path)
-  assert_true(bytes.length() > 33)
-  assert_eq(bytes[0].to_int(), 137)
-  assert_eq(bytes[1].to_int(), 80)
 }
 
 ///|

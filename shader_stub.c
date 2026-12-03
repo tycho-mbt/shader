@@ -2,8 +2,6 @@
 // - GLSL -> SPIR-V via glslangValidator (Vulkan SDK / system PATH, zero C link deps)
 // - Slang -> SPIR-V via slangc (Vulkan SDK / TYCHO_SLANGC / PATH)
 // - Binary SPIR-V loader
-// - Image codecs: stb_image_write.h (PNG encode), public domain and compiled
-//   in, so there is no libstb-dev / zlib link dep
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -23,13 +21,6 @@
 #include <crt_externs.h>
 #endif
 #include "moonbit.h"
-
-// PNG writing goes through stb_image_write's in-memory encoder. Only the
-// in-memory entry point is needed (we write the bytes ourselves), so the stdio
-// variants stay out of the object file.
-#define STB_IMAGE_WRITE_IMPLEMENTATION
-#define STBI_WRITE_NO_STDIO
-#include "stb_image_write.h"
 
 #ifdef _WIN32
 #define TYCHO_READ_OK(p) (_access((p), 0) == 0)
@@ -637,64 +628,6 @@ MOONBIT_FFI_EXPORT int32_t tycho_shader_write_file(
   size_t written = dlen > 0 ? fwrite(data, 1, (size_t)dlen, f) : 0;
   int closed = fclose(f);
   return (written == (size_t)dlen && closed == 0) ? 1 : 0;
-}
-
-// Unique path inside the platform temp directory ("TMPDIR", then "TEMP"/"TMP" on
-// Windows, then "/tmp"). White-box tests use this instead of hardcoding "/tmp",
-// which does not exist on Windows.
-MOONBIT_FFI_EXPORT uint8_t *tycho_shader_temp_path(const uint8_t *suffix, int32_t slen) {
-  char sfx[64] = {0};
-  if (slen > 0) {
-    if (slen >= (int32_t)sizeof sfx) slen = (int32_t)sizeof sfx - 1;
-    memcpy(sfx, suffix, (size_t)slen);
-    sfx[slen] = '\0';
-  }
-  char path[1024] = {0};
-  tycho_temp_path(path, sizeof path, sfx);
-  size_t len = strlen(path);
-  uint8_t *out = (uint8_t *)moonbit_make_bytes((int32_t)len, 0);
-  if (len > 0) memcpy(out, path, len);
-  return out;
-}
-
-// PNG writing goes through stb_image_write's in-memory encoder, which applies a
-// per-row filter (None/Sub/Up/Average/Paeth, picked by minimum absolute sum) and
-// a real deflate stream. The previous writer emitted stored (uncompressed)
-// deflate blocks, so a 480x320 screenshot cost w*h*4 + ~400 bytes; the same
-// frame is now a few KB.
-MOONBIT_FFI_EXPORT int32_t tycho_shader_save_png(
-    const uint8_t *path, int32_t plen, int32_t w, int32_t h, const uint8_t *rgba, int32_t bgra) {
-  if (plen <= 0 || plen >= 1024 || w <= 0 || h <= 0) return 0;
-  char p[1024];
-  memcpy(p, path, plen);
-  p[plen] = '\0';
-
-  size_t pixels = (size_t)w * (size_t)h;
-  uint8_t *px = (uint8_t *)malloc(pixels * 4);
-  if (!px) return 0;
-  for (size_t i = 0; i < pixels; i++) {
-    uint8_t c0 = rgba[i * 4 + 0];
-    uint8_t c1 = rgba[i * 4 + 1];
-    uint8_t c2 = rgba[i * 4 + 2];
-    px[i * 4 + 0] = bgra ? c2 : c0;
-    px[i * 4 + 1] = c1;
-    px[i * 4 + 2] = bgra ? c0 : c2;
-    px[i * 4 + 3] = 255;  // captured frames are opaque
-  }
-
-  int png_len = 0;
-  unsigned char *png = stbi_write_png_to_mem(px, (ptrdiff_t)w * 4, w, h, 4, &png_len);
-  free(px);
-  if (!png) return 0;
-
-  FILE *f = fopen(p, "wb");
-  if (!f) {
-    free(png);
-    return 0;
-  }
-  size_t written = fwrite(png, 1, (size_t)png_len, f);
-  free(png);
-  return (written == (size_t)png_len && fclose(f) == 0) ? 1 : 0;
 }
 
 static void rgbe_to_float(const uint8_t rgbe[4], float out[4]) {
